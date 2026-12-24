@@ -1350,6 +1350,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rendaval-loan-offers"
+version = "0.1.0"
+dependencies = [
+ "rendaval-bond-rules",
+ "rendaval-loan-book",
+ "rendaval-loan-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "rendaval-loan-vault"
 version = "0.1.0"
 dependencies = [
