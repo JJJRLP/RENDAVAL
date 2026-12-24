@@ -692,6 +692,7 @@ fn constructor_guard_boundaries() {
 }
 
 #[test]
+#[ignore = "stress test: opens 10,000 loans and takes many minutes; run with -- --ignored"]
 fn opening_cost_is_independent_of_ten_thousand_existing_loans() {
     let mut f = Fixture::new();
     f.mint(&f.lender, 2_000_000 * SCALE);

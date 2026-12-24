@@ -92,6 +92,8 @@ para dinero real. El plazo de 30 días y write_off de 180 días no se acortan en
 
 Requiere Rust con rustup y Stellar CLI. El primer comando compila la bóveda antes
 de las pruebas, porque una de ellas usa su Wasm. El segundo compila todos los contratos.
+La prueba de 10.000 préstamos tarda muchos minutos y queda aparte:
+`cargo test --locked -p rendaval-loan-book -- --ignored`.
 
 ```sh
 npm run test:contracts
