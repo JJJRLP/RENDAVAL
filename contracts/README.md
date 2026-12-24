@@ -90,9 +90,12 @@ para dinero real. El plazo de 30 días y write_off de 180 días no se acortan en
 
 ## Reproducir
 
+Requiere Rust con rustup y Stellar CLI. El primer comando compila la bóveda antes
+de las pruebas, porque una de ellas usa su Wasm. El segundo compila todos los contratos.
+
 ```sh
-CARGO_HOME=/tmp/rendaval-cargo /tmp/rendaval-cli/stellar contract build --manifest-path contracts/Cargo.toml
-CARGO_HOME=/tmp/rendaval-cargo cargo test --manifest-path contracts/Cargo.toml --locked
+npm run test:contracts
+stellar contract build --manifest-path contracts/Cargo.toml
 npx next build
 node scripts/c4-verify.mjs
 ```
