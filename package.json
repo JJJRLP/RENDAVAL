@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:contracts": "cd contracts && cargo build --locked --release --target wasm32v1-none -p rendaval-loan-vault && cargo test --locked"
+    "test:contracts": "cd contracts && stellar contract build --locked --package rendaval-loan-vault && cargo test --locked"
   },
   "dependencies": {
     "@pollar/core": "^0.12.0",

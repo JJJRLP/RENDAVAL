@@ -15,10 +15,13 @@ jobs:
             ~/.cargo/registry
             contracts/target
           key: contracts-${{ hashFiles('contracts/Cargo.lock', 'contracts/rust-toolchain.toml') }}
+      - uses: stellar/stellar-cli@v30.0.1
+        with:
+          version: 30.0.1
       - run: rustup toolchain install
         working-directory: contracts
       - run: npm run test:contracts
-      - run: cargo build --locked --release --target wasm32v1-none
+      - run: stellar contract build --locked
         working-directory: contracts
   app:
     runs-on: ubuntu-latest
