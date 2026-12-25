@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "offers:check": "node --env-file=.env.local scripts/deploy-offers.mjs --check",
+    "offers:deploy": "node --env-file=.env.local scripts/deploy-offers.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test:contracts": "cd contracts && stellar contract build --locked --package rendaval-loan-vault && cargo test --locked"
   },

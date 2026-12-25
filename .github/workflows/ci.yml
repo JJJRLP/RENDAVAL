@@ -23,6 +23,10 @@ jobs:
       - run: npm run test:contracts
       - run: stellar contract build --locked
         working-directory: contracts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rendaval_loan_offers
+          path: contracts/target/wasm32v1-none/release/rendaval_loan_offers.wasm
   app:
     runs-on: ubuntu-latest
     steps:
