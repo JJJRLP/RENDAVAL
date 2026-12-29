@@ -258,3 +258,65 @@ fn accept_needs_company_and_operator_signatures() {
     let signers: std::vec::Vec<Address> = f.e.auths().into_iter().map(|(who, _)| who).collect();
     assert_eq!(signers, std::vec![f.company.clone(), f.o().get_config().operator]);
 }
+#[test]
+fn write_off_withdraw_bonds_isolates_two_loans_and_blocks_double_withdraw() {
+    let f = F::new();
+    let rules = rendaval_bond_rules::BondRulesClient::new(&f.e, &f.book().get_config().rules);
+    rules.set_authorized(&f.bond, &f.offers, &true);
+    let (a, b) = (f.offer(&f.lender, LOAN, 5000), f.offer(&f.other, LOAN, 5000));
+    let (va, vb) = (f.vault(&f.offers, FACE), f.vault(&f.offers, FACE));
+    f.o().accept(&a, &va);
+    f.o().accept(&b, &vb);
+    let book = f.book();
+    for price in [7_500_000, 5_625_000] {
+        f.e.ledger().with_mut(|l| l.timestamp += 31);
+        book.publish_price(&f.series, &price);
+    }
+    book.mark_default(&va);
+    book.mark_default(&vb);
+    f.e.ledger().with_mut(|l| l.timestamp += 180 * 86400 + 1);
+    book.write_off(&va);
+    book.write_off(&vb);
+    assert_eq!(f.bonds(&f.offers), 2 * FACE);
+    assert_eq!(f.o().try_withdraw(&va), Err(Ok(Error::NotSettled)));
+    assert_eq!(f.o().withdraw_bonds(&va), FACE);
+    assert_eq!(f.bonds(&f.lender), FACE);
+    assert_eq!(f.bonds(&f.other), 0);
+    assert_eq!(f.bonds(&f.offers), FACE);
+    assert_eq!(f.o().try_withdraw_bonds(&va), Err(Ok(Error::Withdrawn)));
+    assert_eq!(f.o().withdraw_bonds(&vb), FACE);
+    assert_eq!(f.bonds(&f.other), FACE);
+    assert_eq!(f.bonds(&f.offers), 0);
+    assert_eq!(f.o().try_withdraw_bonds(&vb), Err(Ok(Error::Withdrawn)));
+}
+#[test]
+fn write_off_withdraw_bonds_uses_delivery_fallback_and_retries_authorization() {
+    let f = F::new();
+    let rules = rendaval_bond_rules::BondRulesClient::new(&f.e, &f.book().get_config().rules);
+    let id = f.offer(&f.lender, LOAN, 5000);
+    let v = f.vault(&f.offers, FACE);
+    f.o().accept(&id, &v);
+    let book = f.book();
+    for price in [7_500_000, 5_625_000] {
+        f.e.ledger().with_mut(|l| l.timestamp += 31);
+        book.publish_price(&f.series, &price);
+    }
+    book.mark_default(&v);
+    f.e.ledger().with_mut(|l| l.timestamp += 180 * 86400 + 1);
+    book.write_off(&v);
+    let delivery = book.get_vault(&v).delivery;
+    assert_eq!(f.bonds(&delivery), FACE);
+    assert_eq!(f.bonds(&f.offers), 0);
+    assert_eq!(f.o().try_withdraw_bonds(&v), Err(Ok(Error::Transfer)));
+    assert!(!f.o().get_position(&v).withdrawn);
+    rules.set_authorized(&f.bond, &f.offers, &true);
+    rules.set_authorized(&f.bond, &f.lender, &false);
+    assert_eq!(f.o().try_withdraw_bonds(&v), Err(Ok(Error::Transfer)));
+    assert!(!f.o().get_position(&v).withdrawn);
+    rules.set_authorized(&f.bond, &f.lender, &true);
+    assert_eq!(f.o().withdraw_bonds(&v), FACE);
+    assert_eq!(f.bonds(&f.lender), FACE);
+    assert_eq!(f.bonds(&delivery), 0);
+    assert_eq!(f.bonds(&f.offers), 0);
+    assert!(f.o().get_position(&v).withdrawn);
+}

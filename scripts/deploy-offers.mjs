@@ -2,7 +2,8 @@
 //   node --env-file=.env.local scripts/deploy-offers.mjs --check   read only
 //   node --env-file=.env.local scripts/deploy-offers.mjs           deploy and run
 // Safe to run again: finished steps are read from the journal and not repeated.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import {
@@ -54,7 +55,10 @@ const journal = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) 
 function save() {
   const text = JSON.stringify(journal, (_, v) => typeof v === 'bigint' ? v.toString() : v, 2);
   assert(!/\bS[A-Z2-7]{55}\b/.test(text), 'Refusing to write a secret key');
-  writeFileSync(JOURNAL, text + '\n');
+  mkdirSync(dirname(JOURNAL), { recursive: true });
+  const tmp = `${JOURNAL}.tmp.${process.pid}`;
+  writeFileSync(tmp, text + '\n', { mode: 0o600 });
+  renameSync(tmp, JOURNAL);
 }
 function salt(name) {
   if (!journal.salts[name]) { journal.salts[name] = randomBytes(32).toString('hex'); save(); }
@@ -73,25 +77,57 @@ async function read(id, method, ...args) {
 }
 const balance = (token, who) => read(token, 'balance', addr(who));
 
+function recordResult(step, r) {
+  step.status = r.status;
+  step.ledger = r.ledger;
+  const value = r.returnValue ? scValToNative(r.returnValue) : null;
+  step.value = typeof value === 'bigint' ? value.toString() : typeof value === 'object' ? null : value;
+  delete step.xdr;
+  save();
+  assert.equal(r.status, 'SUCCESS', `${step.label} failed: ${step.hash}`);
+  return step.value;
+}
 async function confirm(step) {
   for (let n = 0; n < 40; n++) {
     const r = await server.getTransaction(step.hash);
-    if (r.status !== 'NOT_FOUND') {
-      step.status = r.status;
-      step.ledger = r.ledger;
-      const value = r.returnValue ? scValToNative(r.returnValue) : null;
-      step.value = typeof value === 'bigint' ? value.toString() : typeof value === 'object' ? null : value;
-      save();
-      assert.equal(r.status, 'SUCCESS', `${step.label} failed: ${step.hash}`);
-      return step.value;
-    }
+    if (r.status !== 'NOT_FOUND') return recordResult(step, r);
     await new Promise(done => setTimeout(done, 1500));
   }
-  throw new Error(`No result yet for ${step.label}. Check ${step.hash} and run again.`);
+  throw new Error(`No result yet for ${step.label}. Check ${step.hash} manually and run again.`);
+}
+async function sendAndConfirm(step, tx) {
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') {
+    const r = await server.getTransaction(step.hash);
+    if (r.status !== 'NOT_FOUND') return recordResult(step, r);
+    throw new Error(`${step.label} was not accepted by the network: ${sent.status}. Run again to reconcile ${step.hash}.`);
+  }
+  const value = await confirm(step);
+  console.log(`${step.label}: https://stellar.expert/explorer/testnet/tx/${step.hash}`);
+  return value;
 }
 async function submit(label, source, ops, soroban) {
   const done = journal.steps.find(s => s.label === label);
-  if (done) return done.status === 'SUCCESS' ? done.value : confirm(done);
+  if (done) {
+    if (done.status === 'SUCCESS') return done.value;
+    if (done.status === 'FAILED') throw new Error(`${done.label} previously failed: ${done.hash}`);
+    const r = await server.getTransaction(done.hash);
+    if (r.status !== 'NOT_FOUND') return recordResult(done, r);
+    if (!done.xdr) {
+      // Legacy entries can still be confirmed by hash.
+      return confirm(done);
+    }
+    const tx = TransactionBuilder.fromXDR(done.xdr, Networks.TESTNET);
+    assert.equal(Buffer.from(tx.hash()).toString('hex'), done.hash, `Journal hash mismatch for ${label}`);
+    const maxTime = Number(tx.timeBounds?.maxTime);
+    assert(Number.isSafeInteger(maxTime) && maxTime > 0, `Missing transaction expiry for ${label}`);
+    if (!(Number(r.latestLedgerCloseTime) > maxTime)) return sendAndConfirm(done, tx);
+
+    const oldestLedger = Number(r.oldestLedger);
+    assert(Number.isSafeInteger(oldestLedger) && oldestLedger > 0 && oldestLedger <= done.signedLedger,
+      `${label} expired (${done.hash}) outside the available RPC history. Verify manually before retrying.`);
+  }
+  const preSignLedger = (await server.getLatestLedger()).sequence;
   let tx = await build(ops, source);
   if (soroban) {
     const sim = await server.simulateTransaction(tx);
@@ -109,18 +145,18 @@ async function submit(label, source, ops, soroban) {
     assert(rpc.Api.isSimulationSuccess(enforced), `${label}: ${enforced.error}`);
   }
   tx.sign(source);
-  const step = { label, hash: Buffer.from(tx.hash()).toString('hex'), status: 'PENDING' };
+  const step = {
+    label,
+    hash: Buffer.from(tx.hash()).toString('hex'),
+    status: 'PENDING',
+    xdr: tx.toXDR(),
+    signedLedger: preSignLedger,
+  };
+  // Replace an expired attempt only after the new transaction is ready to save.
+  if (done) journal.steps.splice(journal.steps.indexOf(done), 1);
   journal.steps.push(step);
   save();
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') {
-    journal.steps.pop();
-    save();
-    throw new Error(`${label} was not accepted by the network: ${sent.status}. Run again.`);
-  }
-  const value = await confirm(step);
-  console.log(`${label}: https://stellar.expert/explorer/testnet/tx/${step.hash}`);
-  return value;
+  return sendAndConfirm(step, tx);
 }
 const call = (label, source, id, method, ...args) =>
   submit(label, source, [new Contract(id).call(method, ...args)], true);
@@ -137,8 +173,14 @@ async function check() {
   assert.equal(config.issuer, issuer.publicKey(), 'BOND_ISSUER_SECRET_KEY is not the book issuer');
   assert.equal(config.usdc, USDC);
   assert.equal(config.rules, RULES);
+  for (const [role, account] of [['operator', operator], ['issuer', issuer], ['lender', lender]]) {
+    assert.equal(journal[role], account.publicKey(), `Journal belongs to a different ${role} account`);
+  }
   const funds = await balance(USDC, lender.publicKey());
-  assert(funds >= 2n * PRINCIPAL, 'The lender needs at least 2 testnet USDC. See scripts/fund-lender.ts');
+  const lenderStepStarted = journal.steps.some(s => s.label === 'company_interest_money' || s.label === 'create_offer');
+  if (!lenderStepStarted) {
+    assert(funds >= 2n * PRINCIPAL, 'The lender needs at least 2 testnet USDC. See scripts/fund-lender.ts');
+  }
   assert(existsSync(WASM), `Contract file not found: ${WASM}`);
   console.log(`Keys match the loan book. Lender has ${Number(funds) / 1e7} testnet USDC.`);
 }
@@ -153,8 +195,9 @@ async function main() {
   save();
 
   for (const [name, key] of [['company', company], ['treasury', treasury]]) {
-    if (!await exists(key)) {
-      await classic(`create_${name}`, operator, Operation.createAccount({ destination: key.publicKey(), startingBalance: '20' }));
+    const label = `create_${name}`;
+    if (journal.steps.some(s => s.label === label) || !await exists(key)) {
+      await classic(label, operator, Operation.createAccount({ destination: key.publicKey(), startingBalance: '20' }));
     }
   }
   await classic('company_trustlines', company,

@@ -107,6 +107,11 @@ pub trait BookInterface {
     );
 }
 
+#[soroban_sdk::contractclient(name = "VaultClient")]
+pub trait VaultInterface {
+    fn collect_bonds(e: Env);
+}
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
@@ -119,6 +124,7 @@ pub enum Error {
     NotSettled = 6,
     Withdrawn = 7,
     Overflow = 8,
+    Transfer = 9,
 }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -171,6 +177,12 @@ pub struct Accepted {
 #[contractevent(topics = ["withdraw"])]
 pub struct Withdrawn {
     pub vault: Address,
+    pub amount: i128,
+}
+#[contractevent(topics = ["withdraw_bonds"])]
+pub struct BondsWithdrawn {
+    pub vault: Address,
+    pub asset: Address,
     pub amount: i128,
 }
 
@@ -314,7 +326,7 @@ impl LoanOffers {
         }
         let book = BookClient::new(&e, &c.book);
         let view = book.get_loan(&vault);
-        // WrittenOff pays in bonds, not USDC, and is not handled in this version.
+        // WrittenOff pays in bonds, not USDC; use `withdraw_bonds` for that path.
         if view.loan.status != Status::Repaid && view.loan.status != Status::Liquidated {
             return Err(Error::NotSettled);
         }
@@ -328,6 +340,44 @@ impl LoanOffers {
             token::Client::new(&e, &c.usdc).transfer(&me, &p.lender, &amount);
         }
         Withdrawn { vault, amount }.publish(&e);
+        Ok(amount)
+    }
+    /// Deliver the bonds recovered for a written-off loan to that position's lender.
+    /// Anyone may call it; if the delivery vault still holds the bonds, it collects
+    /// them first. Transfer failures roll back state so the call can be retried once
+    /// the issuer authorizes the recipient(s).
+    pub fn withdraw_bonds(e: Env, vault: Address) -> Result<i128, Error> {
+        let c = config(&e);
+        let me = e.current_contract_address();
+        let mut p = position(&e, &vault)?;
+        if p.withdrawn {
+            return Err(Error::Withdrawn);
+        }
+        let book = BookClient::new(&e, &c.book);
+        let view = book.get_loan(&vault);
+        if view.loan.status != Status::WrittenOff {
+            return Err(Error::NotSettled);
+        }
+        if !view.loan.collateral.known || view.loan.collateral.balance < 0 {
+            return Err(Error::Invalid);
+        }
+        let amount = view.loan.collateral.balance;
+        let asset = book.get_series(&view.loan.asset).token;
+        p.withdrawn = true;
+        save(&e, &Key::Position(vault.clone()), &p);
+        if amount > 0 {
+            let bond = token::Client::new(&e, &asset);
+            let delivery = book.get_vault(&vault).delivery;
+            if bond.balance(&delivery) > 0
+                && !matches!(VaultClient::new(&e, &delivery).try_collect_bonds(), Ok(Ok(())))
+            {
+                return Err(Error::Transfer);
+            }
+            if !matches!(bond.try_transfer(&me, &p.lender, &amount), Ok(Ok(()))) {
+                return Err(Error::Transfer);
+            }
+        }
+        BondsWithdrawn { vault, asset, amount }.publish(&e);
         Ok(amount)
     }
 }
