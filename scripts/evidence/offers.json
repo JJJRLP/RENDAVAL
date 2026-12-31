@@ -1,0 +1,178 @@
+{
+  "network": "TESTNET",
+  "startedAt": "2026-12-31T00:53:00.284Z",
+  "book": "CB6VYHQXCB3EKR4Q43LNDH7Y6GZXURIUBTOCHBWPCNSACANPHKSMSSKN",
+  "rules": "CCLLGSFJ2TOS22SH644XPL4Z7HLZJRPSJBFQII3VXT6T6745NUZ5HUKC",
+  "operator": "GABIK4IHUCZJIO7GJ35ZTBMAPIJI2M2FPG5Q5K44VTBRLSLJZXDYTXW5",
+  "issuer": "GBDNNFSL6OJOLEXNGAQ6IKF4CSF4GT742SQCQMM7ETASVZ3SR33XRKA6",
+  "lender": "GBCS4OTV3GGP33J6J4HC77WQUCS2DGP2BP32IXGDPAWZ6W4FIKVOGXZ7",
+  "company": "GCX5DKZTMJTM37S2KGI6NGTG4EFMNSZE6OHYE6E6HCC6KV66L2USPMGF",
+  "treasury": "GCAZ2HV7OVCIQQIAHBWNZEFOVHLV3JCYWIJ5GBW2C3WVZQWMX5ALDHIL",
+  "salts": {
+    "offers": "5e1734d2846c69eda5688687b7c68032dfc9d6ffa6c7a2c863071154205e8c98",
+    "vault": "1cce44f964ac1a7c9b1b94e8417d65e0b29f0be131e5ba8344ccfaa7cd4edccf"
+  },
+  "steps": [
+    {
+      "label": "create_company",
+      "hash": "06b0ab4869336125df25a1de0ac20c9f7acc32dbf68727bb270c936f61e1f4c9",
+      "status": "SUCCESS",
+      "signedLedger": 6530943,
+      "ledger": 6530944,
+      "value": null
+    },
+    {
+      "label": "create_treasury",
+      "hash": "e5ae402f7360a180f651ab2da720d386f612a68f664d87143464ecd7a9a04e4c",
+      "status": "SUCCESS",
+      "signedLedger": 6530944,
+      "ledger": 6530945,
+      "value": null
+    },
+    {
+      "label": "company_trustlines",
+      "hash": "26bd417524dc553eed6c0efc4a7fdf8562f400e598168908b1a78086d210fae0",
+      "status": "SUCCESS",
+      "signedLedger": 6530945,
+      "ledger": 6530946,
+      "value": null
+    },
+    {
+      "label": "treasury_trustline",
+      "hash": "2e7766160dd9930f939f9e3f22316d790b0b09ed0eeb323325e5c1f938e401eb",
+      "status": "SUCCESS",
+      "signedLedger": 6530946,
+      "ledger": 6530947,
+      "value": null
+    },
+    {
+      "label": "upload_offers",
+      "hash": "1b6d109f66ae5566ab397951b67a8328c9dad62ead6ddf2736bb2bfd17e8b64b",
+      "status": "SUCCESS",
+      "signedLedger": 6530947,
+      "ledger": 6530948,
+      "value": null
+    },
+    {
+      "label": "deploy_offers",
+      "hash": "c20bca1fde308f725b72d27c32e21cac7850bf0dd31a1a521f331947990cfdd9",
+      "status": "SUCCESS",
+      "signedLedger": 6530948,
+      "ledger": 6530949,
+      "value": "CDY7CETBOTT53MACVBEULZWFENITB7OD3XJSUF6JUZGB56MBG6C7Z7GA"
+    },
+    {
+      "label": "register_series",
+      "hash": "528c1d346fa2dc4e04e40e201fef72fa82295b94a0327ba9b3c4f532e2f430ef",
+      "status": "SUCCESS",
+      "signedLedger": 6530949,
+      "ledger": 6530950,
+      "value": null
+    },
+    {
+      "label": "publish_price_2026-12-31",
+      "hash": "6458f08e1d3136d184393ce08235f2a5d9757d87d0f0e51a669e863a546fe1be",
+      "status": "SUCCESS",
+      "signedLedger": 6530950,
+      "ledger": 6530951,
+      "value": null
+    },
+    {
+      "label": "authorize_company",
+      "hash": "11202e7e15c5603cdf1cd0ff9a42edded41e9102781923e1e7932660f2ed54ce",
+      "status": "SUCCESS",
+      "signedLedger": 6530951,
+      "ledger": 6530952,
+      "value": null
+    },
+    {
+      "label": "issue_bonds",
+      "hash": "a2a42c8c2a40a0f41ad49a13ab9939a7eac74710b6616590a38d10d9e6fc5193",
+      "status": "SUCCESS",
+      "signedLedger": 6530952,
+      "ledger": 6530953,
+      "value": null
+    },
+    {
+      "label": "company_interest_money",
+      "hash": "4c6866f2bb80321459cd18d484133f7340d455f455501840d3efba0fcc8cc2e1",
+      "status": "SUCCESS",
+      "signedLedger": 6530953,
+      "ledger": 6530954,
+      "value": null
+    },
+    {
+      "label": "create_offer",
+      "hash": "244fb5af28186db6f26785fb37ffa1088d147091b91f0a3d704533a23f65f1dc",
+      "status": "SUCCESS",
+      "signedLedger": 6530954,
+      "ledger": 6530955,
+      "value": 0
+    },
+    {
+      "label": "create_vault",
+      "hash": "d9db88a159191dd3ff6156e6d27c1b48c8b1d66e8fd8d313290b807fca86771a",
+      "status": "SUCCESS",
+      "signedLedger": 6530955,
+      "ledger": 6530956,
+      "value": "CAKZRBIHIH62PGXM3F7OH2YMKDFDEQGPXKBDWFEYWB56FRX7J4OJAY4O"
+    },
+    {
+      "label": "authorize_vault",
+      "hash": "e89230f7bfe6918b06939cd53c18ab6da2dd9da34778b244cca29bb60d556042",
+      "status": "SUCCESS",
+      "signedLedger": 6530956,
+      "ledger": 6530957,
+      "value": null
+    },
+    {
+      "label": "authorize_delivery",
+      "hash": "dc188b70a26cd2772ad3458a464ca215538877557fcebb1bd8acf2f17af0b677",
+      "status": "SUCCESS",
+      "signedLedger": 6530957,
+      "ledger": 6530958,
+      "value": null
+    },
+    {
+      "label": "deposit_bonds",
+      "hash": "7fac1c0006bf9446a495fd61ec1df7aafe07c544eb7b1a7b02da66a8ad2a09da",
+      "status": "SUCCESS",
+      "signedLedger": 6530958,
+      "ledger": 6530959,
+      "value": null
+    },
+    {
+      "label": "accept_offer",
+      "hash": "4cd5ef34ce03924ab8763e7ea17dc1349e3b631a3fae35af5760b2eebd94dd1d",
+      "status": "SUCCESS",
+      "signedLedger": 6530959,
+      "ledger": 6530960,
+      "value": null
+    },
+    {
+      "label": "repay_loan",
+      "hash": "3ea3b4ba6e15add03d36cdfbe6606fb47a7c42801562b41f6cf4c38a71465ad3",
+      "status": "SUCCESS",
+      "signedLedger": 6530960,
+      "ledger": 6530961,
+      "value": null
+    },
+    {
+      "label": "withdraw",
+      "hash": "5484c275b7c46ea46d21fbacdd14d00855584e556b16c4a7d2bf524ca71e4a0e",
+      "status": "SUCCESS",
+      "signedLedger": 6530961,
+      "ledger": 6530962,
+      "value": "10066667"
+    }
+  ],
+  "checks": {
+    "lenderPaid": "10066667",
+    "fee": "30000",
+    "bondsReturned": "20000000",
+    "finishedAt": "2026-12-31T00:54:34.354Z"
+  },
+  "wasm": "2c761434bb94ca00a0640ae38cef5e6caf36b392d831623a71f3867386d5137b",
+  "offers": "CDY7CETBOTT53MACVBEULZWFENITB7OD3XJSUF6JUZGB56MBG6C7Z7GA",
+  "vault": "CAKZRBIHIH62PGXM3F7OH2YMKDFDEQGPXKBDWFEYWB56FRX7J4OJAY4O"
+}
