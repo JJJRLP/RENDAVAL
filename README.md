@@ -10,7 +10,7 @@ Built on Stellar. This is a testnet prototype. The bonds and the dollars have no
 
 A company that holds tokenized government bonds and needs short-term cash. Today it has to sell the bonds. With Rendaval it locks them, receives USDC and gets all of them back when it repays.
 
-Our first market is Mexico, where tokenized CETES already exist. Brazil is second. We have no agreement with an issuer yet.
+Our first market is Mexico, where tokenized CETES already exist. Brazil is second. We have no agreement with an issuer and no pilot customer yet. What we learned from talking to people is in our [field work](docs/field-work.md).
 
 ## What we built during Stellar Hacks: Full Orbit
 
