@@ -169,7 +169,7 @@ async function check() {
   assert.equal((await server.getNetwork()).passphrase, Networks.TESTNET);
   const config = await read(BOOK, 'get_config');
   assert.equal(config.operator, operator.publicKey(), 'VAULT_SECRET_KEY is not the book operator');
-  assert.equal(config.publisher, operator.publicKey(), 'The operator is not the price publisher');
+  assert.equal(config.publisher, issuer.publicKey(), 'The bond issuer is not the price publisher');
   assert.equal(config.issuer, issuer.publicKey(), 'BOND_ISSUER_SECRET_KEY is not the book issuer');
   assert.equal(config.usdc, USDC);
   assert.equal(config.rules, RULES);
@@ -214,7 +214,7 @@ async function main() {
 
   const xdr = Buffer.from(bondAsset.toXDRObject().toXDR());
   await call('register_series', issuer, BOOK, 'register_series', sym(SERIES), nativeToScVal(xdr));
-  await call(`publish_price_${new Date().toISOString().slice(0, 10)}`, operator, BOOK, 'publish_price', sym(SERIES), i128(UNIT));
+  await call(`publish_price_${new Date().toISOString().slice(0, 10)}`, issuer, BOOK, 'publish_price', sym(SERIES), i128(UNIT));
   await call('authorize_company', issuer, RULES, 'set_authorized', addr(BOND), addr(company.publicKey()), nativeToScVal(true));
   await classic('issue_bonds', issuer, Operation.payment({ destination: company.publicKey(), asset: bondAsset, amount: '2' }));
   // The company needs a little extra USDC to pay the interest.
