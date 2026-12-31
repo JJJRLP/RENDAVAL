@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "offers:verify": "node scripts/verify-offers.mjs",
     "offers:check": "node --env-file=.env.local scripts/deploy-offers.mjs --check",
     "offers:deploy": "node --env-file=.env.local scripts/deploy-offers.mjs",
     "typecheck": "next typegen && tsc --noEmit",
